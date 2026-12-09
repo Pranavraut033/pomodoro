@@ -2,17 +2,31 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>Pomodoro</string>
-  <key>CFBundleDisplayName</key><string>Pomodoro</string>
-  <key>CFBundleIdentifier</key><string>com.pranavraut.pomodoro</string>
-  <key>CFBundleExecutable</key><string>Pomodoro</string>
-  <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.0</string>
-  <key>CFBundleVersion</key><string>1</string>
-  <key>LSMinimumSystemVersion</key><string>26.0</string>
-  <key>CFBundleIconFile</key><string>AppIcon</string>
-  <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
-  <key>ITSAppUsesNonExemptEncryption</key><false/>
-  <key>NSHighResolutionCapable</key><true/>
+	<key>CFBundleDisplayName</key>
+	<string>Pomodoro</string>
+	<key>CFBundleExecutable</key>
+	<string>Pomodoro</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.pranavraut.pomodoro</string>
+	<key>CFBundleName</key>
+	<string>Pomodoro</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.productivity</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>26.0</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSHumanReadableCopyright</key>
+	<string>© 2026 Pranav Raut</string>
 </dict>
 </plist>

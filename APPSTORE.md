@@ -13,7 +13,7 @@
 | Privacy | Data Not Collected |
 | Privacy Policy URL | https://github.com/Pranavraut033/pomodoro/blob/main/PRIVACY.md |
 | Support URL | https://github.com/Pranavraut033/pomodoro/issues |
-| Copyright | 2026 Pranav Virendra Raut |
+| Copyright | 2026 Pranav Raut |
 
 ## Promotional text (≤170)
 

@@ -1,12 +1,15 @@
 import SwiftUI
 import AppKit
 import Combine
+import UserNotifications
 
 struct Preset: Identifiable { let id = UUID(); let name: String; let focus: Int; let rest: Int }
 let presets = [Preset(name: "25/5", focus: 25, rest: 5),
                Preset(name: "50/10", focus: 50, rest: 10),
                Preset(name: "15/3", focus: 15, rest: 3),
                Preset(name: "5", focus: 5, rest: 0)]
+let sounds = ["Basso", "Blow", "Bottle", "Frog", "Funk", "Glass", "Hero", "Morse", "Ping", "Pop", "Purr", "Sosumi", "Submarine", "Tink"]
+let repoURL = URL(string: "https://github.com/Pranavraut033/pomodoro")!
 
 final class Model: NSObject, ObservableObject {
     @Published var preset = presets[0]
@@ -36,10 +39,60 @@ final class Model: NSObject, ObservableObject {
     func tick() {
         remaining = max(0, Int(end.timeIntervalSinceNow.rounded(.up)))
         guard remaining == 0 else { return }
-        NSSound(named: "Glass")?.play()
+        let wasBreak = onBreak
+        chime()
         showWindow()
         stop()
         if preset.rest > 0 { onBreak.toggle(); reset(); start() } // auto-switch focus <-> break
+        notify(wasBreak ? "Break's over" : "Focus session done",
+               wasBreak ? "Back to focus for \(preset.focus) min." :
+               preset.rest > 0 ? "Take a \(preset.rest)-minute break." : "Time's up.")
+    }
+
+    static func playSound(_ name: String) {
+        let snd = NSSound(named: name)
+        snd?.volume = Float(UserDefaults.standard.object(forKey: "volume") as? Double ?? 1)
+        snd?.play()
+    }
+    func chime() {
+        let name = UserDefaults.standard.string(forKey: "sound") ?? "Glass"
+        if name != "None" { Model.playSound(name) }
+    }
+    func notify(_ title: String, _ body: String) {
+        guard UserDefaults.standard.object(forKey: "notify") as? Bool ?? true else { return }
+        let c = UNMutableNotificationContent()
+        c.title = title
+        c.body = body // ponytail: no notification sound, chime() already played one
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: c, trigger: nil))
+    }
+
+    // Preferences + About, reachable from the ⋯ menu (both modes) and the app menu (Dock mode).
+    private var prefsWindow: NSWindow?
+    @objc func showPrefs() {
+        if prefsWindow == nil {
+            let w = NSWindow(contentViewController: NSHostingController(rootView: PrefsView()))
+            w.title = "Pomodoro Preferences"
+            w.styleMask = [.titled, .closable]
+            w.level = .floating // above the floating timer
+            w.isReleasedWhenClosed = false
+            w.center()
+            prefsWindow = w
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        prefsWindow?.makeKeyAndOrderFront(nil)
+    }
+    @objc func showAbout() {
+        let credits = NSMutableAttributedString(string: "Made by Pranav Raut\n",
+            attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.labelColor])
+        credits.append(NSAttributedString(string: "github.com/Pranavraut033/pomodoro\n",
+            attributes: [.font: NSFont.systemFont(ofSize: 11), .link: repoURL]))
+        credits.append(NSAttributedString(string: "Sounds: macOS system sounds",
+            attributes: [.font: NSFont.systemFont(ofSize: 10), .foregroundColor: NSColor.secondaryLabelColor]))
+        let center = NSMutableParagraphStyle(); center.alignment = .center
+        credits.addAttribute(.paragraphStyle, value: center, range: NSRange(location: 0, length: credits.length))
+        NSApp.activate(ignoringOtherApps: true)
+        NSApp.orderFrontStandardAboutPanel(options: [.credits: credits])
+        NSApp.windows.first { $0.className.contains("About") }?.level = .floating
     }
 
     // Menu bar mode: no Dock icon, countdown in the menu bar, click it for a popover.
@@ -107,8 +160,14 @@ struct ContentView: View {
                 }.buttonStyle(.plain).help(m.inMenuBar ? "Back to Dock" : "Move to menu bar")
                 Button { m.pinned.toggle() } label: { Image(systemName: m.pinned ? "pin.fill" : "pin") }
                     .buttonStyle(.plain).help("Keep on top")
-                Button { NSApp.terminate(nil) } label: { Image(systemName: "xmark.circle.fill") }
-                    .buttonStyle(.plain).foregroundStyle(.secondary).help("Quit")
+                Menu {
+                    Button("Preferences…") { m.showPrefs() }
+                    Button("About Pomodoro") { m.showAbout() }
+                    Divider()
+                    Button("Quit Pomodoro") { NSApp.terminate(nil) }
+                } label: { Image(systemName: "ellipsis.circle.fill") }
+                    .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+                    .foregroundStyle(.secondary).help("More")
             }
             Text(String(format: "%02d:%02d", m.remaining / 60, m.remaining % 60))
                 .font(.system(size: 44, weight: .semibold, design: .monospaced))
@@ -133,9 +192,48 @@ struct ContentView: View {
     }
 }
 
+struct PrefsView: View {
+    @AppStorage("sound") var sound = "Glass"
+    @AppStorage("volume") var volume = 1.0
+    @AppStorage("notify") var notify = true
+    var body: some View {
+        Form {
+            Section("When a timer ends") {
+                HStack {
+                    Picker("Chime", selection: $sound) {
+                        Text("None").tag("None")
+                        Divider()
+                        ForEach(sounds, id: \.self) { Text($0).tag($0) }
+                    }
+                    Button { Model.playSound(sound) } label: { Image(systemName: "play.fill") }
+                        .disabled(sound == "None").help("Preview")
+                }
+                Slider(value: $volume, in: 0...1) { Text("Volume") }
+                    .onChange(of: volume) { if sound != "None" { Model.playSound(sound) } }
+                Toggle("Show notification", isOn: $notify)
+                    .onChange(of: notify) { if notify { requestNotifications() } }
+            }
+            Section {
+                VStack(spacing: 4) {
+                    Text("Pomodoro").font(.headline)
+                    Text("Made by Pranav Raut").foregroundStyle(.secondary)
+                    Link("github.com/Pranavraut033/pomodoro", destination: repoURL)
+                }.frame(maxWidth: .infinity)
+            }
+        }
+        .formStyle(.grouped)
+        .frame(width: 360)
+        .fixedSize()
+    }
+}
+
+func requestNotifications() {
+    UNUserNotificationCenter.current().requestAuthorization(options: [.alert]) { _, _ in }
+}
+
 final class GlassWindow: NSPanel { override var canBecomeKey: Bool { true } }
 
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
     let m = Model()
     var window: NSWindow!
     func applicationDidFinishLaunching(_ n: Notification) {
@@ -160,7 +258,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.invalidateShadow() // recompute shadow from the rounded alpha mask
         m.window = window
         if m.inMenuBar { m.setMenuBar(true) } // restore last mode
+        NSApp.mainMenu = makeMenu()
+        UNUserNotificationCenter.current().delegate = self
+        if UserDefaults.standard.object(forKey: "notify") as? Bool ?? true { requestNotifications() }
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    // show banners even while Pomodoro is the active app
+    func userNotificationCenter(_ c: UNUserNotificationCenter, willPresent n: UNNotification,
+                                withCompletionHandler done: @escaping (UNNotificationPresentationOptions) -> Void) {
+        done([.banner, .list])
+    }
+
+    func makeMenu() -> NSMenu {
+        let app = NSMenu()
+        app.addItem(withTitle: "About Pomodoro", action: #selector(Model.showAbout), keyEquivalent: "").target = m
+        app.addItem(.separator())
+        app.addItem(withTitle: "Preferences…", action: #selector(Model.showPrefs), keyEquivalent: ",").target = m
+        app.addItem(.separator())
+        app.addItem(withTitle: "Hide Pomodoro", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        app.addItem(withTitle: "Quit Pomodoro", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let edit = NSMenu(title: "Edit") // standard Close for the Preferences window
+        edit.addItem(withTitle: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        let bar = NSMenu()
+        let appItem = NSMenuItem(); appItem.submenu = app
+        bar.addItem(appItem)
+        let w = NSMenuItem(title: "Window", action: nil, keyEquivalent: ""); w.submenu = edit
+        edit.title = "Window"
+        bar.addItem(w)
+        return bar
     }
     // ponytail: never auto-quit; menu bar mode hides the only window. Quit with the ✕ button.
     func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { false }

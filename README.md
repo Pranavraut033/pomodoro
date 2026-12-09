@@ -18,7 +18,8 @@ A tiny Pomodoro timer for macOS that floats above your other windows, built with
 - **Liquid Glass UI:** borderless rounded glass panel with glass buttons
 - **Adjustable transparency:** fade the window from 100% down to 30%
 - **Menu bar mode:** hide the Dock icon and keep a live countdown in the menu bar
-- **Hands-off cycles:** plays a sound when time is up and starts the break (or next focus block) automatically
+- **Hands-off cycles:** chime and notification when time is up, then the break (or next focus block) starts automatically
+- **Preferences:** pick the chime from the macOS sounds, set its volume, turn notifications on or off
 - **Accurate timing:** counts down to a fixed end time, so it doesn't drift
 
 ## Requirements
@@ -32,7 +33,7 @@ A tiny Pomodoro timer for macOS that floats above your other windows, built with
 
 1. Download `Pomodoro.dmg` from the [latest release](https://github.com/Pranavraut033/pomodoro/releases/latest) and open it.
 2. Drag `Pomodoro.app` onto the `Applications` shortcut.
-3. The first time, **right-click → Open**. The app is signed but not notarized, so macOS asks once.
+3. Open it. The app is signed and notarized by Apple, so there are no warnings.
 
 ### Build from source
 
@@ -68,7 +69,7 @@ Needs an `Apple Distribution` certificate, a `3rd Party Mac Developer Installer`
 | Opacity slider | Set window transparency |
 | Menu bar button | Move the app to the menu bar: live countdown there, click it for a popover (works over full-screen apps). Click the button again to return to the floating window. The choice is remembered |
 | 📌 | Keep the window on top, or let it fall behind |
-| ✕ | Quit |
+| ⋯ | Preferences, About, Quit (also in the app menu: ⌘, and ⌘Q) |
 | Drag the glass background | Move the window |
 
 ## Configuration
@@ -78,7 +79,7 @@ There are no settings files; edit the source and rebuild.
 | What | Where |
 |---|---|
 | Presets | `presets` array at the top of `Pomodoro.swift` |
-| Alarm sound | `NSSound(named: "Glass")` in `Pomodoro.swift` (any name from `/System/Library/Sounds`) |
+| Chime, volume, notifications | Preferences window (⋯ → Preferences…, or ⌘,) |
 | Signing identity | `SIGN_ID` environment variable for `build.sh` (default: `Developer ID Application` if present, else `Apple Development`; `-` for ad-hoc) |
 | Notarization | `NOTARY_PROFILE=<profile> ./build.sh` with a profile from `xcrun notarytool store-credentials` (needs a Developer ID Application certificate) |
 | Bundle ID, version | `Info.plist` |
