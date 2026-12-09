@@ -1,19 +1,92 @@
 # Pomodoro
 
-Tiny always-on-top Pomodoro timer for macOS 26, with Liquid Glass UI.
+A tiny Pomodoro timer for macOS that floats above your other windows, built with Apple's Liquid Glass design. One Swift file, no dependencies.
 
-- Presets: 25/5, 50/10, 15/3, 5
-- Floats above other windows (pin toggle), on all Spaces and over fullscreen apps
-- Opacity slider, drag anywhere to move, Space to start/pause
-- Auto-switches focus ↔ break with a sound
+![macOS 26+](https://img.shields.io/badge/macOS-26%2B-black?logo=apple)
+![Swift](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
+[![Release](https://img.shields.io/github/v/release/Pranavraut033/pomodoro)](https://github.com/Pranavraut033/pomodoro/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Icon: `swift make-icon.swift && iconutil -c icns AppIcon.iconset -o AppIcon.icns`
+<!-- Screenshot: add docs/screenshot.png and uncomment
+![Pomodoro window](docs/screenshot.png)
+-->
 
-## Build
+## Features
 
-```sh
-./build.sh            # -> build/Pomodoro.app, signed with your "Apple Development" identity
+- **Presets:** 25/5, 50/10, 15/3, and a plain 5-minute timer
+- **Always on top:** stays above other windows, on every Space and over full-screen apps (pin to toggle)
+- **Liquid Glass UI:** borderless rounded glass panel with glass buttons
+- **Adjustable transparency:** fade the window from 100% down to 30%
+- **Hands-off cycles:** plays a sound when time is up and starts the break (or next focus block) automatically
+- **Accurate timing:** counts down to a fixed end time, so it doesn't drift
+
+## Requirements
+
+- macOS 26 (Tahoe) or later
+- To build from source: Xcode or the Xcode Command Line Tools (`xcode-select --install`)
+
+## Install
+
+### Download
+
+1. Download `Pomodoro.dmg` from the [latest release](https://github.com/Pranavraut033/pomodoro/releases/latest) and open it.
+2. Drag `Pomodoro.app` onto the `Applications` shortcut.
+3. The first time, **right-click → Open**. The app is signed but not notarized, so macOS asks once.
+
+### Build from source
+
+```bash
+git clone https://github.com/Pranavraut033/pomodoro.git
+cd pomodoro
+./build.sh              # -> build/Pomodoro.app and build/Pomodoro.dmg
 open build/Pomodoro.app
 ```
 
-Requires Xcode command line tools and macOS 26+.
+`build.sh` signs with the first `Apple Development` certificate in your keychain. If you don't have one, use ad-hoc signing:
+
+```bash
+SIGN_ID=- ./build.sh
+```
+
+## Usage
+
+| Control | What it does |
+|---|---|
+| `25/5`, `50/10`, `15/3`, `5` | Pick a preset (focus/break minutes) and reset the timer |
+| **Start / Pause** or <kbd>Space</kbd> | Start or pause the countdown |
+| **Reset** | Restart the current focus or break |
+| **Skip** | Jump between focus and break |
+| Opacity slider | Set window transparency |
+| 📌 | Keep the window on top, or let it fall behind |
+| ✕ | Quit |
+| Drag the glass background | Move the window |
+
+## Configuration
+
+There are no settings files; edit the source and rebuild.
+
+| What | Where |
+|---|---|
+| Presets | `presets` array at the top of `Pomodoro.swift` |
+| Alarm sound | `NSSound(named: "Glass")` in `Pomodoro.swift` (any name from `/System/Library/Sounds`) |
+| Signing identity | `SIGN_ID` environment variable for `build.sh` (default `Apple Development`, `-` for ad-hoc) |
+| Bundle ID, version | `Info.plist` |
+| Icon | Edit `make-icon.swift`, then run `swift make-icon.swift && iconutil -c icns AppIcon.iconset -o AppIcon.icns && rm -r AppIcon.iconset` |
+
+## Project layout
+
+| File | Purpose |
+|---|---|
+| `Pomodoro.swift` | The whole app (SwiftUI view, timer model, window setup) |
+| `build.sh` | Compiles, bundles and signs `build/Pomodoro.app`, then packs `build/Pomodoro.dmg` |
+| `Info.plist` | App bundle metadata |
+| `make-icon.swift` | Draws the app icon |
+| `AppIcon.icns` | The generated icon |
+
+## Contributing
+
+Issues and pull requests are welcome. Keep it small: the goal is one file and no dependencies.
+
+## License
+
+[MIT](LICENSE)
