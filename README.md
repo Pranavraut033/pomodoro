@@ -66,7 +66,7 @@ Needs an `Apple Distribution` certificate, a `3rd Party Mac Developer Installer`
 | **Reset** | Restart the current focus or break |
 | **Skip** | Jump between focus and break |
 | Opacity slider | Set window transparency |
-| Menu bar button | Move the app to the menu bar (live countdown, click it to show/hide the window); click again to return to the Dock |
+| Menu bar button | Move the app to the menu bar: live countdown there, click it for a popover (works over full-screen apps). Click the button again to return to the floating window. The choice is remembered |
 | 📌 | Keep the window on top, or let it fall behind |
 | ✕ | Quit |
 | Drag the glass background | Move the window |

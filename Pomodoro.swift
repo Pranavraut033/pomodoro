@@ -15,7 +15,9 @@ final class Model: NSObject, ObservableObject {
     @Published var running = false
     @Published var pinned = true { didSet { window?.level = pinned ? .floating : .normal } }
     @Published var opacity = 1.0 { didSet { window?.alphaValue = opacity } }
-    @Published var inMenuBar = false { didSet { setMenuBar(inMenuBar) } }
+    @Published var inMenuBar = UserDefaults.standard.bool(forKey: "inMenuBar") {
+        didSet { UserDefaults.standard.set(inMenuBar, forKey: "inMenuBar"); setMenuBar(inMenuBar) }
+    }
     weak var window: NSWindow?
     private var statusItem: NSStatusItem?
     private var titleSub: AnyCancellable?
@@ -40,38 +42,51 @@ final class Model: NSObject, ObservableObject {
         if preset.rest > 0 { onBreak.toggle(); reset(); start() } // auto-switch focus <-> break
     }
 
-    // Menu bar mode: no Dock icon, countdown in the menu bar, click it to show/hide the window.
+    // Menu bar mode: no Dock icon, countdown in the menu bar, click it for a popover.
+    // Popovers from the menu bar also show over full-screen apps.
+    private let popover = NSPopover()
+
     func setMenuBar(_ on: Bool) {
-        if on {
-            let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-            item.button?.image = NSImage(systemSymbolName: "timer", accessibilityDescription: "Pomodoro")
-            item.button?.imagePosition = .imageLeading
-            item.button?.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
-            item.button?.target = self
-            item.button?.action = #selector(toggleWindow)
-            statusItem = item
-            titleSub = $remaining.sink { [weak item] r in item?.button?.title = String(format: " %02d:%02d", r / 60, r % 60) }
-            NSApp.setActivationPolicy(.accessory)
-            window?.orderOut(nil)
-        } else {
-            titleSub = nil
-            statusItem.map { NSStatusBar.system.removeStatusItem($0) }
-            statusItem = nil
-            NSApp.setActivationPolicy(.regular)
-            showWindow()
+        DispatchQueue.main.async { [self] in // let the button's click finish before its window goes away
+            if on {
+                let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+                item.button?.image = NSImage(systemSymbolName: "timer", accessibilityDescription: "Pomodoro")
+                item.button?.imagePosition = .imageLeading
+                item.button?.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+                item.button?.target = self
+                item.button?.action = #selector(togglePopover)
+                statusItem = item
+                titleSub = $remaining.sink { [weak item] r in item?.button?.title = String(format: " %02d:%02d", r / 60, r % 60) }
+                if popover.contentViewController == nil {
+                    let host = NSHostingController(rootView: ContentView(m: self))
+                    host.sizingOptions = .preferredContentSize
+                    popover.contentViewController = host
+                    popover.contentSize = host.view.fittingSize // size known before show, so it anchors at the icon
+                    popover.behavior = .transient // closes when you click elsewhere
+                }
+                window?.orderOut(nil)
+                NSApp.setActivationPolicy(.accessory)
+            } else {
+                popover.performClose(nil)
+                titleSub = nil
+                statusItem.map { NSStatusBar.system.removeStatusItem($0) }
+                statusItem = nil
+                NSApp.setActivationPolicy(.regular)
+                showWindow()
+            }
         }
     }
 
-    @objc func toggleWindow() {
-        guard let window else { return }
-        if window.isVisible { window.orderOut(nil); return }
-        if let b = statusItem?.button?.window?.frame { // drop the panel just under the menu bar icon
-            window.setFrameTopLeftPoint(NSPoint(x: b.midX - window.frame.width / 2, y: b.minY - 6))
-        }
-        showWindow()
+    @objc func togglePopover() {
+        guard let button = statusItem?.button else { return }
+        if popover.isShown { popover.performClose(nil); return }
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        popover.contentViewController?.view.window?.makeKey()
+        NSApp.activate(ignoringOtherApps: true)
     }
 
     func showWindow() {
+        if inMenuBar { if !popover.isShown { togglePopover() }; return }
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
@@ -118,13 +133,13 @@ struct ContentView: View {
     }
 }
 
-final class GlassWindow: NSWindow { override var canBecomeKey: Bool { true } }
+final class GlassWindow: NSPanel { override var canBecomeKey: Bool { true } }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let m = Model()
     var window: NSWindow!
     func applicationDidFinishLaunching(_ n: Notification) {
-        window = GlassWindow(contentRect: .zero, styleMask: [.borderless], backing: .buffered, defer: false)
+        window = GlassWindow(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         window.title = "Pomodoro"
         window.isOpaque = false
         window.backgroundColor = .clear // ponytail: glass panel is the only chrome
@@ -138,14 +153,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.contentView = host
         window.level = .floating
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        (window as? NSPanel)?.hidesOnDeactivate = false
         window.setContentSize(window.contentView!.fittingSize)
         window.center()
         window.makeKeyAndOrderFront(nil)
         window.invalidateShadow() // recompute shadow from the rounded alpha mask
         m.window = window
+        if m.inMenuBar { m.setMenuBar(true) } // restore last mode
         NSApp.activate(ignoringOtherApps: true)
     }
-    func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { true }
+    // ponytail: never auto-quit; menu bar mode hides the only window. Quit with the ✕ button.
+    func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { false }
 }
 
 @main
