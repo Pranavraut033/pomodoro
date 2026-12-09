@@ -1,3 +1,5 @@
+![Pomodoro: a tiny focus timer that floats above your work](docs/banner.jpg)
+
 # Pomodoro
 
 A tiny Pomodoro timer for macOS that floats above your other windows, built with Apple's Liquid Glass design. One Swift file, no dependencies.
@@ -7,9 +9,7 @@ A tiny Pomodoro timer for macOS that floats above your other windows, built with
 [![Release](https://img.shields.io/github/v/release/Pranavraut033/pomodoro)](https://github.com/Pranavraut033/pomodoro/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-<!-- Screenshot: add docs/screenshot.png and uncomment
-![Pomodoro window](docs/screenshot.png)
--->
+<p align="center"><img src="docs/screenshot.jpg" alt="Pomodoro floating window with Liquid Glass" width="520"></p>
 
 ## Features
 
@@ -105,6 +105,8 @@ There are no settings files; edit the source and rebuild.
 | `AppStore.entitlements` | Sandbox entitlements for the App Store build |
 | `make-icon.swift` | Draws the app icon |
 | `AppIcon.icns` | The generated icon |
+| `make-banner.swift` | Draws `docs/banner.jpg` (`swift make-banner.swift docs/screenshot.jpg`) |
+| `docs/` | README banner and screenshot |
 | `PRIVACY.md` | Privacy policy |
 
 ## Contributing
