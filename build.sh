@@ -10,7 +10,8 @@ cd "$(dirname "$0")"
 compile() { # universal binary (Apple silicon + Intel)
   mkdir -p "$1/Contents/MacOS" "$1/Contents/Resources"
   for a in arm64 x86_64; do
-    swiftc -parse-as-library -O -target $a-apple-macos26.0 Pomodoro.swift -o build/Pomodoro-$a
+    swiftc -parse-as-library -O -Xlinker -dead_strip -target $a-apple-macos26.0 Pomodoro.swift -o build/Pomodoro-$a
+    strip -x -S build/Pomodoro-$a # drop debug + local symbols (~55% of the binary)
   done
   lipo -create build/Pomodoro-arm64 build/Pomodoro-x86_64 -output "$1/Contents/MacOS/Pomodoro"
   rm build/Pomodoro-arm64 build/Pomodoro-x86_64
@@ -51,7 +52,7 @@ codesign --verify --verbose "$APP"
 
 # DMG: app + /Applications shortcut for drag-to-install
 mkdir -p build/dmg && cp -R "$APP" build/dmg/ && ln -s /Applications build/dmg/Applications
-hdiutil create -quiet -volname Pomodoro -srcfolder build/dmg -format UDZO -ov build/Pomodoro.dmg
+hdiutil create -quiet -volname Pomodoro -srcfolder build/dmg -format ULMO -ov build/Pomodoro.dmg
 rm -rf build/dmg
 codesign --force $TS --sign "$SIGN_ID" build/Pomodoro.dmg
 

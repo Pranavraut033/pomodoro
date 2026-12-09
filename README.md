@@ -22,6 +22,16 @@ A tiny Pomodoro timer for macOS that floats above your other windows, built with
 - **Preferences:** pick the chime from the macOS sounds, set its volume, turn notifications on or off
 - **Accurate timing:** counts down to a fixed end time, so it doesn't drift
 
+## Size
+
+| | Size |
+|---|---|
+| `Pomodoro.dmg` download | ~526 KB |
+| `Pomodoro.zip` download | ~331 KB |
+| Installed app | ~612 KB (universal: Apple silicon + Intel) |
+
+No frameworks are bundled; it uses only what ships with macOS.
+
 ## Requirements
 
 - macOS 26 (Tahoe) or later
