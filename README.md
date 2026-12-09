@@ -17,6 +17,7 @@ A tiny Pomodoro timer for macOS that floats above your other windows, built with
 - **Always on top:** stays above other windows, on every Space and over full-screen apps (pin to toggle)
 - **Liquid Glass UI:** borderless rounded glass panel with glass buttons
 - **Adjustable transparency:** fade the window from 100% down to 30%
+- **Menu bar mode:** hide the Dock icon and keep a live countdown in the menu bar
 - **Hands-off cycles:** plays a sound when time is up and starts the break (or next focus block) automatically
 - **Accurate timing:** counts down to a fixed end time, so it doesn't drift
 
@@ -65,6 +66,7 @@ Needs an `Apple Distribution` certificate, a `3rd Party Mac Developer Installer`
 | **Reset** | Restart the current focus or break |
 | **Skip** | Jump between focus and break |
 | Opacity slider | Set window transparency |
+| Menu bar button | Move the app to the menu bar (live countdown, click it to show/hide the window); click again to return to the Dock |
 | 📌 | Keep the window on top, or let it fall behind |
 | ✕ | Quit |
 | Drag the glass background | Move the window |

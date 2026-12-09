@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import Combine
 
 struct Preset: Identifiable { let id = UUID(); let name: String; let focus: Int; let rest: Int }
 let presets = [Preset(name: "25/5", focus: 25, rest: 5),
@@ -7,14 +8,17 @@ let presets = [Preset(name: "25/5", focus: 25, rest: 5),
                Preset(name: "15/3", focus: 15, rest: 3),
                Preset(name: "5", focus: 5, rest: 0)]
 
-final class Model: ObservableObject {
+final class Model: NSObject, ObservableObject {
     @Published var preset = presets[0]
     @Published var onBreak = false
     @Published var remaining = 25 * 60
     @Published var running = false
     @Published var pinned = true { didSet { window?.level = pinned ? .floating : .normal } }
     @Published var opacity = 1.0 { didSet { window?.alphaValue = opacity } }
+    @Published var inMenuBar = false { didSet { setMenuBar(inMenuBar) } }
     weak var window: NSWindow?
+    private var statusItem: NSStatusItem?
+    private var titleSub: AnyCancellable?
     private var end = Date()
     private var timer: Timer?
 
@@ -31,9 +35,45 @@ final class Model: ObservableObject {
         remaining = max(0, Int(end.timeIntervalSinceNow.rounded(.up)))
         guard remaining == 0 else { return }
         NSSound(named: "Glass")?.play()
-        NSApp.activate(ignoringOtherApps: true)
+        showWindow()
         stop()
         if preset.rest > 0 { onBreak.toggle(); reset(); start() } // auto-switch focus <-> break
+    }
+
+    // Menu bar mode: no Dock icon, countdown in the menu bar, click it to show/hide the window.
+    func setMenuBar(_ on: Bool) {
+        if on {
+            let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+            item.button?.image = NSImage(systemSymbolName: "timer", accessibilityDescription: "Pomodoro")
+            item.button?.imagePosition = .imageLeading
+            item.button?.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+            item.button?.target = self
+            item.button?.action = #selector(toggleWindow)
+            statusItem = item
+            titleSub = $remaining.sink { [weak item] r in item?.button?.title = String(format: " %02d:%02d", r / 60, r % 60) }
+            NSApp.setActivationPolicy(.accessory)
+            window?.orderOut(nil)
+        } else {
+            titleSub = nil
+            statusItem.map { NSStatusBar.system.removeStatusItem($0) }
+            statusItem = nil
+            NSApp.setActivationPolicy(.regular)
+            showWindow()
+        }
+    }
+
+    @objc func toggleWindow() {
+        guard let window else { return }
+        if window.isVisible { window.orderOut(nil); return }
+        if let b = statusItem?.button?.window?.frame { // drop the panel just under the menu bar icon
+            window.setFrameTopLeftPoint(NSPoint(x: b.midX - window.frame.width / 2, y: b.minY - 6))
+        }
+        showWindow()
+    }
+
+    func showWindow() {
+        window?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
     }
 }
 
@@ -47,6 +87,9 @@ struct ContentView: View {
                 Spacer()
                 Image(systemName: "circle.lefthalf.filled").font(.caption)
                 Slider(value: $m.opacity, in: 0.3...1).frame(width: 70).controlSize(.mini).help("Window opacity")
+                Button { m.inMenuBar.toggle() } label: {
+                    Image(systemName: m.inMenuBar ? "menubar.arrow.down.rectangle" : "menubar.arrow.up.rectangle")
+                }.buttonStyle(.plain).help(m.inMenuBar ? "Back to Dock" : "Move to menu bar")
                 Button { m.pinned.toggle() } label: { Image(systemName: m.pinned ? "pin.fill" : "pin") }
                     .buttonStyle(.plain).help("Keep on top")
                 Button { NSApp.terminate(nil) } label: { Image(systemName: "xmark.circle.fill") }

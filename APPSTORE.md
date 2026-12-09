@@ -27,6 +27,7 @@ Pomodoro Glass is a small focus timer that stays above your other windows, so yo
 • Stays on top of every window, on every desktop and over full-screen apps; unpin it any time
 • Liquid Glass design that blends with whatever is behind it
 • Adjustable transparency, from solid down to barely there
+• Menu bar mode: hide the Dock icon and keep a live countdown in the menu bar
 • Plays a sound when time is up and starts your break automatically
 • Press Space to start or pause; drag the glass to move it
 
