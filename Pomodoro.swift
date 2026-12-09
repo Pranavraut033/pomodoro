@@ -68,6 +68,8 @@ struct ContentView: View {
         }
         .padding(14)
         .frame(width: 280)
+        // ponytail: drag only on the empty background, so controls (slider) keep their own drags
+        .background { Color.clear.contentShape(.rect).gesture(WindowDragGesture()) }
         .glassEffect(.regular, in: .rect(cornerRadius: 22))
         .clipShape(.rect(cornerRadius: 22))
     }
@@ -84,7 +86,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.isOpaque = false
         window.backgroundColor = .clear // ponytail: glass panel is the only chrome
         window.hasShadow = true
-        window.isMovableByWindowBackground = true
         let host = NSHostingView(rootView: ContentView(m: m))
         host.wantsLayer = true
         host.layer?.backgroundColor = .clear
