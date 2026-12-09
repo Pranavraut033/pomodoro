@@ -69,7 +69,8 @@ There are no settings files; edit the source and rebuild.
 |---|---|
 | Presets | `presets` array at the top of `Pomodoro.swift` |
 | Alarm sound | `NSSound(named: "Glass")` in `Pomodoro.swift` (any name from `/System/Library/Sounds`) |
-| Signing identity | `SIGN_ID` environment variable for `build.sh` (default `Apple Development`, `-` for ad-hoc) |
+| Signing identity | `SIGN_ID` environment variable for `build.sh` (default: `Developer ID Application` if present, else `Apple Development`; `-` for ad-hoc) |
+| Notarization | `NOTARY_PROFILE=<profile> ./build.sh` with a profile from `xcrun notarytool store-credentials` (needs a Developer ID Application certificate) |
 | Bundle ID, version | `Info.plist` |
 | Icon | Edit `make-icon.swift`, then run `swift make-icon.swift && iconutil -c icns AppIcon.iconset -o AppIcon.icns && rm -r AppIcon.iconset` |
 
