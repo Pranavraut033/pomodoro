@@ -48,6 +48,14 @@ open build/Pomodoro.app
 SIGN_ID=- ./build.sh
 ```
 
+### Mac App Store build
+
+```bash
+./build.sh appstore     # -> build/appstore/Pomodoro.pkg (sandboxed)
+```
+
+Needs an `Apple Distribution` certificate, a `3rd Party Mac Developer Installer` certificate, and a Mac App Store provisioning profile saved as `Pomodoro_AppStore.provisionprofile` (or pass `PROFILE=path`). Upload the `.pkg` with [Transporter](https://apps.apple.com/app/transporter/id1450874784).
+
 ## Usage
 
 | Control | What it does |
@@ -81,8 +89,10 @@ There are no settings files; edit the source and rebuild.
 | `Pomodoro.swift` | The whole app (SwiftUI view, timer model, window setup) |
 | `build.sh` | Compiles, bundles and signs `build/Pomodoro.app`, then packs `build/Pomodoro.dmg` |
 | `Info.plist` | App bundle metadata |
+| `AppStore.entitlements` | Sandbox entitlements for the App Store build |
 | `make-icon.swift` | Draws the app icon |
 | `AppIcon.icns` | The generated icon |
+| `PRIVACY.md` | Privacy policy |
 
 ## Contributing
 
