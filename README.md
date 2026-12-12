@@ -39,6 +39,12 @@ No frameworks are bundled; it uses only what ships with macOS.
 
 ## Install
 
+### Homebrew
+
+```sh
+brew install --cask pranavraut033/tap/pomodoro-glass
+```
+
 ### Download
 
 1. Download `Pomodoro.dmg` from the [latest release](https://github.com/Pranavraut033/pomodoro/releases/latest) and open it.
